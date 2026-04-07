@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUP'PTIC — Suivi Projet Phase 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d14;
+    --surface: #111520;
+    --surface2: #181d2e;
+    --border: #1f2840;
+    --accent: #3b82f6;
+    --accent2: #06d6a0;
+    --accent3: #f59e0b;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --todo: #334155;
+    --inprogress: #1e3a5f;
+    --done: #14532d;
+    --blocked: #450a0a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px; font-weight: 700; color: #fff;
+  }
+  .logo-text { font-weight: 700; font-size: 15px; }
+  .logo-sub { font-size: 11px; color: var(--muted); }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .phase-badge {
+    background: linear-gradient(135deg, #1e3a5f, #1e4d6b);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 11px; font-weight: 700;
+    padding: 4px 10px; border-radius: 20px;
+    font-family: 'Space Mono', monospace;
+  }
+  .week-selector {
+    display: flex; gap: 4px;
+  }
+  .week-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; font-weight: 600;
+    padding: 5px 12px; border-radius: 6px; cursor: pointer;
+    transition: all .2s;
+  }
+  .week-btn.active {
+    background: var(--accent); border-color: var(--accent);
+    color: #fff;
+  }
+  .week-btn:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+
+  /* MAIN LAYOUT */
+  .app { display: flex; height: calc(100vh - 60px); }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px; min-width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 16px 0;
+    overflow-y: auto;
+  }
+  .sidebar-section { margin-bottom: 24px; }
+  .sidebar-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+    color: var(--muted); padding: 0 16px; margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .day-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 16px; cursor: pointer;
+    transition: background .15s; font-size: 13px;
+    position: relative;
+  }
+  .day-item:hover { background: var(--surface2); }
+  .day-item.active { background: var(--surface2); }
+  .day-item.active::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--accent); border-radius: 0 2px 2px 0;
+  }
+  .day-num {
+    font-family: 'Space Mono', monospace; font-size: 11px;
+    color: var(--muted); width: 22px;
+  }
+  .day-name { flex: 1; color: var(--text); }
+  .day-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+  .dot-done { background: var(--accent2); }
+  .dot-progress { background: var(--accent3); }
+  .dot-todo { background: var(--muted); }
+
+  /* TEAM FILTERS */
+  .team-filter {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 0 16px;
+  }
+  .team-chip {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 8px; border-radius: 6px;
+    cursor: pointer; font-size: 12px; transition: background .15s;
+  }
+  .team-chip:hover { background: var(--surface2); }
+  .team-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .team-chip input { accent-color: var(--accent); cursor: pointer; }
+
+  /* MAIN BOARD */
+  .board-area {
+    flex: 1; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .board-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .day-title { font-size: 20px; font-weight: 700; }
+  .day-subtitle { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .board-actions { display: flex; gap: 8px; }
+  .btn {
+    padding: 7px 14px; border-radius: 7px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: all .2s; border: 1px solid transparent;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #2563eb; }
+  .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-ai {
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    color: #fff; display: flex; align-items: center; gap: 6px;
+  }
+  .btn-ai:hover { opacity: .85; }
+
+  /* KANBAN */
+  .kanban {
+    flex: 1; overflow-x: auto; overflow-y: hidden;
+    padding: 20px 24px;
+    display: flex; gap: 16px;
+  }
+  .column {
+    min-width: 240px; width: 240px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .col-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: .5px;
+  }
+  .col-todo .col-header { background: rgba(51,65,85,.6); border: 1px solid #334155; }
+  .col-progress .col-header { background: rgba(30,58,95,.6); border: 1px solid #1e3a5f; color: #93c5fd; }
+  .col-done .col-header { background: rgba(20,83,45,.6); border: 1px solid #14532d; color: #86efac; }
+  .col-blocked .col-header { background: rgba(69,10,10,.6); border: 1px solid #450a0a; color: #fca5a5; }
+  .col-count {
+    background: rgba(255,255,255,.1);
+    padding: 1px 7px; border-radius: 20px; font-size: 11px;
+  }
+  .col-body {
+    flex: 1; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 4px 2px;
+  }
+  .col-body::-webkit-scrollbar { width: 4px; }
+  .col-body::-webkit-scrollbar-track { background: transparent; }
+  .col-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* TASK CARD */
+  .task-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+  }
+  .task-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(59,130,246,.15);
+  }
+  .task-team {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 700; letter-spacing: .5px;
+    padding: 2px 7px; border-radius: 4px; margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .task-title { font-size: 13px; font-weight: 500; line-height: 1.4; margin-bottom: 6px; }
+  .task-footer { display: flex; align-items: center; justify-content: space-between; }
+  .task-priority {
+    font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600;
+  }
+  .priority-high { background: rgba(239,68,68,.15); color: #fca5a5; }
+  .priority-medium { background: rgba(245,158,11,.15); color: #fcd34d; }
+  .priority-low { background: rgba(100,116,139,.15); color: #94a3b8; }
+  .task-assignee {
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700;
+  }
+  .move-btn {
+    font-size: 9px; padding: 2px 6px; border-radius: 4px;
+    cursor: pointer; border: 1px solid var(--border);
+    background: transparent; color: var(--muted);
+    transition: all .15s;
+  }
+  .move-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* TEAM COLORS */
+  .team-backend { background: rgba(59,130,246,.15); color: #93c5fd; }
+  .team-frontend { background: rgba(168,85,247,.15); color: #d8b4fe; }
+  .team-data { background: rgba(245,158,11,.15); color: #fcd34d; }
+  .team-db { background: rgba(6,214,160,.15); color: #6ee7b7; }
+  .team-all { background: rgba(255,255,255,.08); color: #e2e8f0; }
+
+  /* PROGRESS BAR */
+  .progress-bar-container {
+    padding: 12px 24px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px;
+  }
+  .progress-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .progress-track {
+    flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 3px;
+    transition: width .5s ease;
+  }
+  .progress-pct { font-size: 12px; font-weight: 700; color: var(--accent2); white-space: nowrap; }
+  .stats-mini { display: flex; gap: 16px; }
+  .stat-mini { font-size: 11px; color: var(--muted); }
+  .stat-mini strong { color: var(--text); }
+
+  /* AI PANEL */
+  .ai-panel {
+    width: 320px; min-width: 320px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+  }
+  .ai-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ai-icon {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .ai-title { font-size: 13px; font-weight: 700; }
+  .ai-subtitle { font-size: 11px; color: var(--muted); }
+  .ai-messages {
+    flex: 1; overflow-y: auto; padding: 12px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .ai-messages::-webkit-scrollbar { width: 3px; }
+  .ai-messages::-webkit-scrollbar-thumb { background: var(--border); }
+  .msg { max-width: 90%; }
+  .msg-ai { align-self: flex-start; }
+  .msg-user { align-self: flex-end; }
+  .msg-bubble {
+    padding: 9px 12px; border-radius: 10px;
+    font-size: 12px; line-height: 1.5;
+  }
+  .msg-ai .msg-bubble {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 3px 10px 10px 10px;
+  }
+  .msg-user .msg-bubble {
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    color: #fff; border-radius: 10px 10px 3px 10px;
+  }
+  .msg-time { font-size: 10px; color: var(--muted); margin-top: 3px; padding: 0 4px; }
+  .ai-input-area {
+    padding: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .ai-quick-btns {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px;
+  }
+  .quick-btn {
+    font-size: 10px; padding: 4px 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted); border-radius: 20px; cursor: pointer;
+    transition: all .15s;
+  }
+  .quick-btn:hover { border-color: #7c3aed; color: #d8b4fe; }
+  .ai-form { display: flex; gap: 6px; }
+  .ai-input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 10px; border-radius: 7px;
+    font-size: 12px; font-family: 'DM Sans', sans-serif;
+    outline: none; resize: none; height: 36px;
+    transition: border-color .2s;
+  }
+  .ai-input:focus { border-color: #7c3aed; }
+  .ai-send {
+    width: 36px; height: 36px; border-radius: 7px;
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    color: #fff; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity .2s;
+  }
+  .ai-send:hover { opacity: .85; }
+  .ai-send:disabled { opacity: .4; cursor: not-allowed; }
+  .typing-dots span {
+    display: inline-block; width: 5px; height: 5px;
+    background: var(--accent); border-radius: 50%; margin: 0 1px;
+    animation: bounce 1.2s infinite;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: .2s; }
+  .typing-dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes bounce {
+    0%,80%,100% { transform: translateY(0); }
+    40% { transform: translateY(-5px); }
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200; opacity: 0; pointer-events: none;
+    transition: opacity .2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px; width: 480px; max-width: 95vw;
+    transform: translateY(10px); transition: transform .2s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+  .form-group { margin-bottom: 12px; }
+  .form-label { font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; display: block; text-transform: uppercase; letter-spacing: .5px; }
+  .form-input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 10px; border-radius: 7px;
+    font-size: 13px; font-family: 'DM Sans', sans-serif; outline: none;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  select.form-input { cursor: pointer; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">SP</div>
+    <div>
+      <div class="logo-text">Chatbot SUP'PTIC</div>
+      <div class="logo-sub">Tableau de suivi — Phase 2</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="week-selector">
+      <button class="week-btn active" onclick="switchWeek(1)">S1</button>
+      <button class="week-btn" onclick="switchWeek(2)">S2</button>
+      <button class="week-btn" onclick="switchWeek(3)">S3</button>
+    </div>
+    <span class="phase-badge">PHASE 2 · 18j</span>
+  </div>
+</header>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Jours</div>
+      <div id="dayList"></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Équipes</div>
+      <div class="team-filter" id="teamFilter"></div>
+    </div>
+  </div>
+
+  <!-- BOARD -->
+  <div class="board-area">
+    <div class="board-header">
+      <div>
+        <div class="day-title" id="boardTitle">Jour 1 — Lundi : Setup et environnements</div>
+        <div class="day-subtitle" id="boardSubtitle">Semaine 1 · Fondations RAG et Setup React</div>
+      </div>
+      <div class="board-actions">
+        <button class="btn btn-outline" onclick="openModal()">+ Tâche</button>
+        <button class="btn btn-primary btn-ai" onclick="askAI('Résume l\'état du jour actuel et donne des recommandations.')">🤖 Rapport IA</button>
+      </div>
+    </div>
+
+    <div class="kanban" id="kanban">
+      <div class="column col-todo">
+        <div class="col-header"><span>À faire</span><span class="col-count" id="count-todo">0</span></div>
+        <div class="col-body" id="col-todo"></div>
+      </div>
+      <div class="column col-progress">
+        <div class="col-header"><span>En cours</span><span class="col-count" id="count-progress">0</span></div>
+        <div class="col-body" id="col-progress"></div>
+      </div>
+      <div class="column col-done">
+        <div class="col-header"><span>Terminé</span><span class="col-count" id="count-done">0</span></div>
+        <div class="col-body" id="col-done"></div>
+      </div>
+      <div class="column col-blocked">
+        <div class="col-header"><span>Bloqué</span><span class="col-count" id="count-blocked">0</span></div>
+        <div class="col-body" id="col-blocked"></div>
+      </div>
+    </div>
+
+    <div class="progress-bar-container">
+      <span class="progress-label">Progression du jour</span>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <span class="progress-pct" id="progressPct">0%</span>
+      <div class="stats-mini">
+        <div class="stat-mini"><strong id="statDone">0</strong> terminées</div>
+        <div class="stat-mini"><strong id="statTotal">0</strong> total</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI PANEL -->
+  <div class="ai-panel">
+    <div class="ai-header">
+      <div class="ai-icon">🤖</div>
+      <div>
+        <div class="ai-title">Assistant Chef de Projet</div>
+        <div class="ai-subtitle">Propulsé par Claude AI</div>
+      </div>
+    </div>
+    <div class="ai-messages" id="aiMessages">
+      <div class="msg msg-ai">
+        <div class="msg-bubble">👋 Bonjour ! Je suis ton assistant IA pour le suivi du projet.<br><br>Je connais toute ta roadmap Phase 2 (18 jours, 4 équipes). Pose-moi n'importe quelle question ou utilise les raccourcis ci-dessous.</div>
+        <div class="msg-time">Maintenant</div>
+      </div>
+    </div>
+    <div class="ai-input-area">
+      <div class="ai-quick-btns">
+        <button class="quick-btn" onclick="askAI('Quelles sont les tâches critiques aujourd\'hui ?')">🎯 Priorités du jour</button>
+        <button class="quick-btn" onclick="askAI('Quels sont les risques actuels sur ce projet ?')">⚠️ Risques</button>
+        <button class="quick-btn" onclick="askAI('Donne-moi un bilan de la semaine en cours.')">📊 Bilan semaine</button>
+        <button class="quick-btn" onclick="askAI('Comment débloquer une tâche bloquée sur ce projet ?')">🔧 Débloquer</button>
+        <button class="quick-btn" onclick="askAI('Rédige un message de standup pour mon équipe pour aujourd\'hui.')">📢 Standup</button>
+      </div>
+      <div class="ai-form">
+        <input type="text" class="ai-input" id="aiInput" placeholder="Pose une question sur le projet..." onkeydown="if(event.key==='Enter')sendAI()">
+        <button class="ai-send" id="aiSendBtn" onclick="sendAI()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Ajouter une tâche -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title">➕ Nouvelle tâche</div>
+    <div class="form-group">
+      <label class="form-label">Titre de la tâche</label>
+      <input type="text" class="form-input" id="newTaskTitle" placeholder="Ex: Implémenter embedder.py">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Équipe</label>
+      <select class="form-input" id="newTaskTeam">
+        <option value="backend">Backend</option>
+        <option value="frontend">Frontend</option>
+        <option value="data">Structuration Données</option>
+        <option value="db">Base de Données</option>
+        <option value="all">Tous</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Priorité</label>
+      <select class="form-input" id="newTaskPriority">
+        <option value="high">Haute</option>
+        <option value="medium">Moyenne</option>
+        <option value="low">Basse</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Statut initial</label>
+      <select class="form-input" id="newTaskStatus">
+        <option value="todo">À faire</option>
+        <option value="progress">En cours</option>
+        <option value="done">Terminé</option>
+        <option value="blocked">Bloqué</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-primary" onclick="addTask()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA — Roadmap complète
+// ============================================================
+const ROADMAP = {
+  1: {
+    week: 1, label: "S1", weekTitle: "Fondations RAG et Setup React",
+    days: [
+      {
+        day: 1, name: "Lundi", title: "Setup et environnements",
+        tasks: [
+          { id: "t1-1", title: "Installer sentence-transformers et faiss-cpu", team: "backend", priority: "high", status: "todo" },
+          { id: "t1-2", title: "Installer Ollama + télécharger Phi-3 Mini", team: "backend", priority: "high", status: "todo" },
+          { id: "t1-3", title: "Créer la structure backend/chatbot/engine/", team: "backend", priority: "medium", status: "todo" },
+          { id: "t1-4", title: "Initialiser projet React avec Vite (port 3000)", team: "frontend", priority: "high", status: "todo" },
+          { id: "t1-5", title: "Configurer proxy Vite → Django 8000", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t1-6", title: "Créer script validate_json.py", team: "data", priority: "medium", status: "todo" },
+          { id: "t1-7", title: "Valider les fichiers JSON Phase 1", team: "data", priority: "medium", status: "todo" },
+          { id: "t1-8", title: "Backup base de données Phase 1", team: "db", priority: "high", status: "todo" },
+          { id: "t1-9", title: "Réunion sync 30 min — Validation setups", team: "all", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 2, name: "Mardi", title: "MiniLM et Embeddings",
+        tasks: [
+          { id: "t2-1", title: "Implémenter embedder.py (MiniLM-L6-v2, 384 dim)", team: "backend", priority: "high", status: "todo" },
+          { id: "t2-2", title: "Tests unitaires similarité sémantique", team: "backend", priority: "medium", status: "todo" },
+          { id: "t2-3", title: "Benchmark temps de vectorisation", team: "backend", priority: "low", status: "todo" },
+          { id: "t2-4", title: "Migration JSON → format v2 (exemples[])", team: "data", priority: "high", status: "todo" },
+          { id: "t2-5", title: "FAQ Admissions : min. 3 exemples/objet", team: "data", priority: "high", status: "todo" },
+          { id: "t2-6", title: "FAQ Frais : min. 3 exemples/objet", team: "data", priority: "high", status: "todo" },
+          { id: "t2-7", title: "Créer App.jsx + setup React Router", team: "frontend", priority: "high", status: "todo" },
+          { id: "t2-8", title: "Pages Chat, Stats, À propos (structure)", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t2-9", title: "Démo soir : test similarité sémantique MiniLM", team: "all", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 3, name: "Mercredi", title: "FAISS et Indexation",
+        tasks: [
+          { id: "t3-1", title: "Implémenter faiss_search.py (index dim.384)", team: "backend", priority: "high", status: "todo" },
+          { id: "t3-2", title: "Implémenter build_index.py + metadata.json", team: "backend", priority: "high", status: "todo" },
+          { id: "t3-3", title: "Tester indexation sur 500 exemples", team: "backend", priority: "high", status: "todo" },
+          { id: "t3-4", title: "Enrichir JSON : objectif 2000 exemples indexables", team: "data", priority: "high", status: "todo" },
+          { id: "t3-5", title: "Créer stats_dataset.py", team: "data", priority: "medium", status: "todo" },
+          { id: "t3-6", title: "Créer hook useChat.js + état messages", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t3-7", title: "Composant ChatWindow.jsx (structure de base)", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t3-8", title: "Générer premier index.bin (500 exemples)", team: "backend", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 4, name: "Jeudi", title: "Pipeline RAG (sans LLM)",
+        tasks: [
+          { id: "t4-1", title: "Implémenter rag_pipeline.py sans LLM (top-5)", team: "backend", priority: "high", status: "todo" },
+          { id: "t4-2", title: "Script test_rag.py en console", team: "backend", priority: "high", status: "todo" },
+          { id: "t4-3", title: "Créer chatApi.js + connexion /api/chatbot/ask/", team: "frontend", priority: "high", status: "todo" },
+          { id: "t4-4", title: "Affichage basique réponse (sans streaming)", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t4-5", title: "Finaliser migration 5 fichiers JSON prioritaires", team: "data", priority: "high", status: "todo" },
+          { id: "t4-6", title: "Validation JSON avec validate_json.py", team: "data", priority: "medium", status: "todo" },
+          { id: "t4-7", title: "Objectif : 1000 exemples indexables ✓", team: "data", priority: "high", status: "todo" },
+          { id: "t4-8", title: "Premier test end-to-end : question → réponse RAG", team: "all", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 5, name: "Vendredi", title: "Intégration FAISS + Django",
+        tasks: [
+          { id: "t5-1", title: "Charger index.bin au démarrage Django", team: "backend", priority: "high", status: "todo" },
+          { id: "t5-2", title: "Réécrire endpoint /api/chatbot/ask/", team: "backend", priority: "high", status: "todo" },
+          { id: "t5-3", title: "Ajouter endpoint /api/sources/", team: "backend", priority: "medium", status: "todo" },
+          { id: "t5-4", title: "Tests Postman des endpoints", team: "backend", priority: "medium", status: "todo" },
+          { id: "t5-5", title: "Créer sourcesApi.js + SourceCard.jsx", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t5-6", title: "Affichage sources sous la réponse", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t5-7", title: "Migration fichiers clubs, examens, stages", team: "data", priority: "medium", status: "todo" },
+          { id: "t5-8", title: "Objectif : 1500 exemples indexables ✓", team: "data", priority: "high", status: "todo" },
+          { id: "t5-9", title: "CONVENTIONS_EXEMPLES.md rédigé", team: "data", priority: "low", status: "todo" },
+          { id: "t5-10", title: "Bilan S1 — Revue objectifs atteints", team: "all", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 6, name: "Samedi", title: "Rattrapage et documentation S1",
+        tasks: [
+          { id: "t6-1", title: "Rattrapage tâches non terminées S1", team: "all", priority: "high", status: "todo" },
+          { id: "t6-2", title: "Documentation composants implémentés", team: "all", priority: "medium", status: "todo" },
+          { id: "t6-3", title: "Mise à jour README", team: "all", priority: "medium", status: "todo" },
+          { id: "t6-4", title: "✅ MiniLM fonctionnel et testé", team: "backend", priority: "high", status: "todo" },
+          { id: "t6-5", title: "✅ FAISS indexe et recherche (top-5)", team: "backend", priority: "high", status: "todo" },
+          { id: "t6-6", title: "✅ index.bin + metadata.json générés", team: "backend", priority: "high", status: "todo" },
+          { id: "t6-7", title: "✅ Projet React initialisé avec structure", team: "frontend", priority: "high", status: "todo" },
+          { id: "t6-8", title: "✅ 1000+ exemples indexables", team: "data", priority: "high", status: "todo" },
+        ]
+      },
+    ]
+  },
+  2: {
+    week: 2, label: "S2", weekTitle: "LLM (Phi-3) et Composants React avancés",
+    days: [
+      {
+        day: 7, name: "Lundi", title: "Ollama et LLM Client",
+        tasks: [
+          { id: "t7-1", title: "Implémenter llm_client.py (HTTP localhost:11434)", team: "backend", priority: "high", status: "todo" },
+          { id: "t7-2", title: "Gestion streaming SSE depuis Ollama", team: "backend", priority: "high", status: "todo" },
+          { id: "t7-3", title: "Tests console prompts simples", team: "backend", priority: "medium", status: "todo" },
+          { id: "t7-4", title: "Créer useStreaming.js (lecture flux SSE)", team: "frontend", priority: "high", status: "todo" },
+          { id: "t7-5", title: "Mise à jour progressive état message", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t7-6", title: "Enrichissement JSON catégories fort usage", team: "data", priority: "medium", status: "todo" },
+          { id: "t7-7", title: "Test fin de journée : premier streaming Ollama", team: "all", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 8, name: "Mardi", title: "Prompt Builder et RAG complet",
+        tasks: [
+          { id: "t8-1", title: "Implémenter prompt_builder.py (rôle + FAISS + question)", team: "backend", priority: "high", status: "todo" },
+          { id: "t8-2", title: "Finaliser rag_pipeline.py avec LLM", team: "backend", priority: "high", status: "todo" },
+          { id: "t8-3", title: "Tests : LLM ne sort pas du contexte", team: "backend", priority: "high", status: "todo" },
+          { id: "t8-4", title: "Composant StreamingText.jsx", team: "frontend", priority: "high", status: "todo" },
+          { id: "t8-5", title: "Composant TypingIndicator.jsx", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t8-6", title: "Intégration StreamingText dans ChatWindow", team: "frontend", priority: "high", status: "todo" },
+          { id: "t8-7", title: "Démo : réponse complète avec streaming ✓", team: "all", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 9, name: "Mercredi", title: "Fallback TF-IDF",
+        tasks: [
+          { id: "t9-1", title: "Implémenter tfidf_fallback.py (encapsulation Phase 1)", team: "backend", priority: "high", status: "todo" },
+          { id: "t9-2", title: "Bascule automatique si score FAISS < 0.30", team: "backend", priority: "high", status: "todo" },
+          { id: "t9-3", title: "Tests questions hors domaine", team: "backend", priority: "medium", status: "todo" },
+          { id: "t9-4", title: "Ajuster seuil de bascule", team: "backend", priority: "medium", status: "todo" },
+          { id: "t9-5", title: "Composant ConfidenceBadge.jsx (couleur par seuil)", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t9-6", title: "Intégrer badge dans MessageBubble.jsx", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t9-7", title: "5+ exemples pour 80% des objets", team: "data", priority: "high", status: "todo" },
+          { id: "t9-8", title: "Test : bascule automatique TF-IDF ↔ RAG", team: "all", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 10, name: "Jeudi", title: "Feedback et endpoints complémentaires",
+        tasks: [
+          { id: "t10-1", title: "Endpoint /api/reload-index/", team: "backend", priority: "medium", status: "todo" },
+          { id: "t10-2", title: "Script reload_index.py", team: "backend", priority: "medium", status: "todo" },
+          { id: "t10-3", title: "Vérifier endpoints feedback + stats", team: "backend", priority: "medium", status: "todo" },
+          { id: "t10-4", title: "Hook useFeedback.js", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t10-5", title: "Composant FeedbackButtons.jsx", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t10-6", title: "Réintégrer système feedback Phase 1", team: "frontend", priority: "high", status: "todo" },
+          { id: "t10-7", title: "Vérifier schémas feedback (aucune migration)", team: "db", priority: "low", status: "todo" },
+          { id: "t10-8", title: "Feedback fonctionnel dans l'interface React", team: "all", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 11, name: "Vendredi", title: "Optimisations et tests",
+        tasks: [
+          { id: "t11-1", title: "Optimisation FAISS (top-K paramétrable)", team: "backend", priority: "medium", status: "todo" },
+          { id: "t11-2", title: "Cache embeddings questions fréquentes (optionnel)", team: "backend", priority: "low", status: "todo" },
+          { id: "t11-3", title: "Tests de charge : 10 requêtes/s", team: "backend", priority: "medium", status: "todo" },
+          { id: "t11-4", title: "Gestion erreurs timeout / API indisponible", team: "frontend", priority: "high", status: "todo" },
+          { id: "t11-5", title: "Amélioration responsive design", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t11-6", title: "Composant historique conversations", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t11-7", title: "Validation finale tous les JSON", team: "data", priority: "high", status: "todo" },
+          { id: "t11-8", title: "Générer statistiques couverture/exemples", team: "data", priority: "medium", status: "todo" },
+          { id: "t11-9", title: "Bilan S2 — Critères de succès", team: "all", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 12, name: "Samedi", title: "Documentation technique S2",
+        tasks: [
+          { id: "t12-1", title: "Rédiger FLUX_RAG.md (explication pipeline)", team: "all", priority: "high", status: "todo" },
+          { id: "t12-2", title: "Mettre à jour OLLAMA_SETUP.md", team: "backend", priority: "medium", status: "todo" },
+          { id: "t12-3", title: "Mettre à jour FAISS_SETUP.md", team: "backend", priority: "medium", status: "todo" },
+          { id: "t12-4", title: "✅ LLM Phi-3 fonctionnel et streamé", team: "backend", priority: "high", status: "todo" },
+          { id: "t12-5", title: "✅ Bascule automatique TF-IDF ↔ RAG", team: "backend", priority: "high", status: "todo" },
+          { id: "t12-6", title: "✅ Composants React clés (streaming, sources, feedback)", team: "frontend", priority: "high", status: "todo" },
+          { id: "t12-7", title: "Préparation démo fin S2", team: "all", priority: "high", status: "todo" },
+        ]
+      },
+    ]
+  },
+  3: {
+    week: 3, label: "S3", weekTitle: "Intégration finale et livraison",
+    days: [
+      {
+        day: 13, name: "Lundi", title: "Finalisation React",
+        tasks: [
+          { id: "t13-1", title: "Page statistiques (données depuis API)", team: "frontend", priority: "high", status: "todo" },
+          { id: "t13-2", title: "Page À propos (explication du RAG)", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t13-3", title: "Historique local (localStorage)", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t13-4", title: "Revue de code frontend", team: "frontend", priority: "high", status: "todo" },
+          { id: "t13-5", title: "Optimisations performances (memo, useCallback)", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t13-6", title: "Support historique côté serveur (optionnel)", team: "backend", priority: "low", status: "todo" },
+          { id: "t13-7", title: "Nettoyage logs et monitoring", team: "backend", priority: "low", status: "todo" },
+          { id: "t13-8", title: "Interface React complète et navigable ✓", team: "all", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 14, name: "Mardi", title: "Tests d'intégration",
+        tasks: [
+          { id: "t14-1", title: "Backend teste l'interface React", team: "backend", priority: "high", status: "todo" },
+          { id: "t14-2", title: "Frontend teste tous les endpoints backend", team: "frontend", priority: "high", status: "todo" },
+          { id: "t14-3", title: "Data vérifie indexation après enrichissement", team: "data", priority: "high", status: "todo" },
+          { id: "t14-4", title: "Test : Embedding + FAISS", team: "backend", priority: "high", status: "todo" },
+          { id: "t14-5", title: "Test : LLM streaming end-to-end", team: "all", priority: "high", status: "todo" },
+          { id: "t14-6", title: "Test : Fallback TF-IDF", team: "backend", priority: "high", status: "todo" },
+          { id: "t14-7", title: "Test : Affichage sources et scores", team: "all", priority: "medium", status: "todo" },
+          { id: "t14-8", title: "Test : Système de feedback", team: "all", priority: "medium", status: "todo" },
+          { id: "t14-9", title: "Test : Rechargement index à chaud", team: "all", priority: "medium", status: "todo" },
+          { id: "t14-10", title: "Liste bugs critiques à corriger", team: "all", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 15, name: "Mercredi", title: "Correction et polissage",
+        tasks: [
+          { id: "t15-1", title: "Correction bugs critiques identifiés", team: "all", priority: "high", status: "todo" },
+          { id: "t15-2", title: "Amélioration UI/UX (transitions, chargements)", team: "frontend", priority: "medium", status: "todo" },
+          { id: "t15-3", title: "Vérification responsive (mobile, tablette, desktop)", team: "frontend", priority: "high", status: "todo" },
+          { id: "t15-4", title: "Rédiger GUIDE_NOUVEAU_MEMBRE.md", team: "all", priority: "medium", status: "todo" },
+          { id: "t15-5", title: "Mettre à jour README principal", team: "all", priority: "medium", status: "todo" },
+          { id: "t15-6", title: "Créer CHANGELOG Phase 2", team: "all", priority: "medium", status: "todo" },
+          { id: "t15-7", title: "Préparer environnement de démo", team: "all", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 16, name: "Jeudi", title: "Déploiement et répétition démo",
+        tasks: [
+          { id: "t16-1", title: "Déploiement Railway / PythonAnywhere", team: "backend", priority: "high", status: "todo" },
+          { id: "t16-2", title: "Vérifier variables d'environnement", team: "backend", priority: "high", status: "todo" },
+          { id: "t16-3", title: "Test d'accès distant", team: "all", priority: "high", status: "todo" },
+          { id: "t16-4", title: "Préparer scénario démo (10 questions variées)", team: "all", priority: "high", status: "todo" },
+          { id: "t16-5", title: "Test streaming, sources, feedback en live", team: "all", priority: "high", status: "todo" },
+          { id: "t16-6", title: "Simulation questions hors domaine (fallback)", team: "all", priority: "medium", status: "todo" },
+          { id: "t16-7", title: "Ajustements de dernière minute", team: "all", priority: "medium", status: "todo" },
+        ]
+      },
+      {
+        day: 17, name: "Vendredi", title: "Démo officielle 🎉",
+        tasks: [
+          { id: "t17-1", title: "Vérification finale tous composants", team: "all", priority: "high", status: "todo" },
+          { id: "t17-2", title: "Backup base de données et index", team: "db", priority: "high", status: "todo" },
+          { id: "t17-3", title: "Préparer slides présentation Phase 2", team: "all", priority: "high", status: "todo" },
+          { id: "t17-4", title: "DÉMO OFFICIELLE (14h-17h)", team: "all", priority: "high", status: "todo" },
+          { id: "t17-5", title: "Tag version v2.0.0 + release GitHub", team: "backend", priority: "high", status: "todo" },
+        ]
+      },
+      {
+        day: 18, name: "Samedi", title: "Rétrospective et documentation finale",
+        tasks: [
+          { id: "t18-1", title: "Rétrospective Phase 2 (ce qui a bien marché)", team: "all", priority: "medium", status: "todo" },
+          { id: "t18-2", title: "Difficultés rencontrées → Phase 3", team: "all", priority: "medium", status: "todo" },
+          { id: "t18-3", title: "Archiver branches Git (main, dev, etc.)", team: "all", priority: "high", status: "todo" },
+          { id: "t18-4", title: "Documentation technique finale à jour", team: "all", priority: "high", status: "todo" },
+          { id: "t18-5", title: "Guide d'installation nouveau membre", team: "all", priority: "medium", status: "todo" },
+          { id: "t18-6", title: "Vidéo de démonstration (optionnelle)", team: "all", priority: "low", status: "todo" },
+        ]
+      },
+    ]
+  }
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let currentWeek = 1;
+let currentDay = 1;
+let activeTeams = new Set(["backend","frontend","data","db","all"]);
+let tasks = {}; // dayKey → tasks[]
+
+// Init tasks from roadmap
+Object.values(ROADMAP).forEach(week => {
+  week.days.forEach(day => {
+    tasks[day.day] = day.tasks.map(t => ({...t}));
+  });
+});
+
+// Load from localStorage
+function loadState() {
+  const saved = localStorage.getItem('suptptic_tasks_v2');
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      Object.keys(parsed).forEach(k => { tasks[k] = parsed[k]; });
+    } catch(e) {}
+  }
+}
+function saveState() {
+  localStorage.setItem('suptptic_tasks_v2', JSON.stringify(tasks));
+}
+loadState();
+
+// ============================================================
+// RENDER
+// ============================================================
+const TEAM_LABELS = { backend: "Backend", frontend: "Frontend", data: "Data", db: "BDD", all: "Tous" };
+const TEAM_COLORS = { backend: "team-backend", frontend: "team-frontend", data: "team-data", db: "team-db", all: "team-all" };
+const STATUS_ORDER = ["todo", "progress", "done", "blocked"];
+const STATUS_NEXT = { todo: "progress", progress: "done", done: "todo", blocked: "progress" };
+const STATUS_LABELS = { todo: "→ En cours", progress: "→ Terminé", done: "↺ Réouvrir", blocked: "→ En cours" };
+
+function renderSidebar() {
+  const dl = document.getElementById('dayList');
+  dl.innerHTML = '';
+  const week = ROADMAP[currentWeek];
+  week.days.forEach(day => {
+    const dayTasks = tasks[day.day] || [];
+    const done = dayTasks.filter(t => t.status === 'done').length;
+    const total = dayTasks.length;
+    const pct = total ? done/total : 0;
+    let dotClass = 'dot-todo';
+    if (pct === 1) dotClass = 'dot-done';
+    else if (pct > 0) dotClass = 'dot-progress';
+    const item = document.createElement('div');
+    item.className = 'day-item' + (day.day === currentDay ? ' active' : '');
+    item.onclick = () => { currentDay = day.day; renderBoard(); renderSidebar(); };
+    item.innerHTML = `
+      <span class="day-num">J${day.day}</span>
+      <span class="day-name">${day.name}</span>
+      <span class="day-dot ${dotClass}"></span>
+    `;
+    dl.appendChild(item);
+  });
+}
+
+function renderTeamFilter() {
+  const tf = document.getElementById('teamFilter');
+  tf.innerHTML = '';
+  const teams = ["backend","frontend","data","db","all"];
+  const colors = { backend:'#93c5fd', frontend:'#d8b4fe', data:'#fcd34d', db:'#6ee7b7', all:'#e2e8f0' };
+  teams.forEach(t => {
+    const chip = document.createElement('label');
+    chip.className = 'team-chip';
+    chip.innerHTML = `
+      <input type="checkbox" ${activeTeams.has(t) ? 'checked' : ''} onchange="toggleTeam('${t}')">
+      <span class="team-dot" style="background:${colors[t]}"></span>
+      <span>${TEAM_LABELS[t]}</span>
+    `;
+    tf.appendChild(chip);
+  });
+}
+
+function renderBoard() {
+  const week = ROADMAP[currentWeek];
+  const dayData = week.days.find(d => d.day === currentDay);
+  if (!dayData) return;
+
+  document.getElementById('boardTitle').textContent = `Jour ${dayData.day} — ${dayData.name} : ${dayData.title}`;
+  document.getElementById('boardSubtitle').textContent = `Semaine ${week.week} · ${week.weekTitle}`;
+
+  const dayTasks = tasks[dayData.day] || [];
+  const filtered = dayTasks.filter(t => activeTeams.has(t.team));
+
+  ['todo','progress','done','blocked'].forEach(status => {
+    const col = document.getElementById('col-' + status);
+    const count = document.getElementById('count-' + status);
+    const statusTasks = filtered.filter(t => t.status === status);
+    count.textContent = statusTasks.length;
+    col.innerHTML = '';
+    statusTasks.forEach(task => {
+      const card = document.createElement('div');
+      card.className = 'task-card';
+      card.innerHTML = `
+        <div class="task-team ${TEAM_COLORS[task.team]}">${TEAM_LABELS[task.team]}</div>
+        <div class="task-title">${task.title}</div>
+        <div class="task-footer">
+          <span class="task-priority priority-${task.priority}">${task.priority === 'high' ? '🔴 Haute' : task.priority === 'medium' ? '🟡 Moy.' : '⚪ Basse'}</span>
+          <button class="move-btn" onclick="moveTask('${task.id}','${dayData.day}',event)">${STATUS_LABELS[task.status]}</button>
+        </div>
+      `;
+      col.appendChild(card);
+    });
+  });
+
+  // Progress
+  const total = filtered.length;
+  const done = filtered.filter(t => t.status === 'done').length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statTotal').textContent = total;
+}
+
+function moveTask(taskId, dayNum, e) {
+  e.stopPropagation();
+  const dayTasks = tasks[dayNum];
+  const task = dayTasks.find(t => t.id === taskId);
+  if (task) {
+    task.status = STATUS_NEXT[task.status];
+    saveState();
+    renderBoard();
+    renderSidebar();
+  }
+}
+
+function toggleTeam(team) {
+  if (activeTeams.has(team)) activeTeams.delete(team);
+  else activeTeams.add(team);
+  renderBoard();
+}
+
+function switchWeek(w) {
+  currentWeek = w;
+  currentDay = ROADMAP[w].days[0].day;
+  document.querySelectorAll('.week-btn').forEach((b,i) => b.classList.toggle('active', i+1===w));
+  renderSidebar();
+  renderBoard();
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function openModal() {
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+function addTask() {
+  const title = document.getElementById('newTaskTitle').value.trim();
+  if (!title) return;
+  const team = document.getElementById('newTaskTeam').value;
+  const priority = document.getElementById('newTaskPriority').value;
+  const status = document.getElementById('newTaskStatus').value;
+  const newTask = {
+    id: 't_custom_' + Date.now(),
+    title, team, priority, status
+  };
+  if (!tasks[currentDay]) tasks[currentDay] = [];
+  tasks[currentDay].push(newTask);
+  saveState();
+  renderBoard();
+  renderSidebar();
+  closeModal();
+  document.getElementById('newTaskTitle').value = '';
+}
+
+// ============================================================
+// AI ASSISTANT
+// ============================================================
+let aiHistory = [];
+
+function getProjectContext() {
+  const week = ROADMAP[currentWeek];
+  const dayData = week.days.find(d => d.day === currentDay);
+  const dayTasks = tasks[currentDay] || [];
+  const done = dayTasks.filter(t => t.status === 'done').length;
+  const progress = dayTasks.filter(t => t.status === 'progress').length;
+  const blocked = dayTasks.filter(t => t.status === 'blocked').length;
+  const todo = dayTasks.filter(t => t.status === 'todo').length;
+
+  // Global stats
+  let globalDone = 0, globalTotal = 0;
+  Object.values(tasks).forEach(dt => { globalTotal += dt.length; globalDone += dt.filter(t=>t.status==='done').length; });
+
+  return `Tu es un assistant chef de projet expert. Voici le contexte complet :
+
+PROJET : Chatbot SUP'PTIC Phase 2 — RAG + FAISS + LLM Phi-3 + React
+DURÉE : 18 jours ouvrés, 3 semaines
+ÉQUIPES : Backend (3), Frontend (2), Data (4), BDD (1) = 10 membres
+
+SITUATION ACTUELLE :
+- Semaine ${currentWeek}/3 : "${week.weekTitle}"
+- Jour actuel : J${currentDay} — ${dayData?.name} : ${dayData?.title}
+- Tâches aujourd'hui : ${todo} à faire, ${progress} en cours, ${done} terminées, ${blocked} bloquées
+- Progression globale projet : ${globalDone}/${globalTotal} tâches (${Math.round(globalDone/globalTotal*100)}%)
+
+OBJECTIFS S1 : MiniLM + FAISS + Setup React + 1000 exemples
+OBJECTIFS S2 : LLM Phi-3 + Streaming + Fallback TF-IDF + Composants clés
+OBJECTIFS S3 : Tests intensifs + Déploiement + Démo officielle
+
+RISQUES CONNUS :
+- Ollama/Phi-3 peut être lent (plan B : réduire contexte + fallback TF-IDF)
+- React non maîtrisé par certains (plan B : maintenir PWA en parallèle)
+- JSON non conformes (plan B : script correction automatique)
+
+INDICATEURS DE SUCCÈS :
+- 2000+ exemples indexés dans FAISS
+- 60%+ réponses RAG avec score > 0.55
+- Temps de réponse < 3s
+- Démo finale réussie le Jour 17
+
+Réponds en français, de façon concise et actionnable.`;
+}
+
+async function askAI(prompt) {
+  const input = document.getElementById('aiInput');
+  const question = prompt || input.value.trim();
+  if (!question) return;
+  input.value = '';
+
+  addMessage('user', question);
+  aiHistory.push({ role: 'user', content: question });
+
+  const sendBtn = document.getElementById('aiSendBtn');
+  sendBtn.disabled = true;
+
+  // Typing indicator
+  const typingId = 'typing_' + Date.now();
+  const typingDiv = document.createElement('div');
+  typingDiv.className = 'msg msg-ai';
+  typingDiv.id = typingId;
+  typingDiv.innerHTML = `<div class="msg-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  document.getElementById('aiMessages').appendChild(typingDiv);
+  scrollAI();
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: getProjectContext(),
+        messages: aiHistory.slice(-10)
+      })
+    });
+    const data = await response.json();
+    const reply = data.content?.find(c => c.type === 'text')?.text || "Je n'ai pas pu répondre.";
+    document.getElementById(typingId)?.remove();
+    addMessage('ai', reply);
+    aiHistory.push({ role: 'assistant', content: reply });
+  } catch(err) {
+    document.getElementById(typingId)?.remove();
+    addMessage('ai', "❌ Erreur de connexion à l'IA. Vérifie ta connexion.");
+  }
+  sendBtn.disabled = false;
+}
+
+function sendAI() {
+  askAI(document.getElementById('aiInput').value.trim());
+}
+
+function addMessage(role, text) {
+  const messages = document.getElementById('aiMessages');
+  const div = document.createElement('div');
+  div.className = `msg msg-${role}`;
+  const time = new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+  div.innerHTML = `
+    <div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div>
+    <div class="msg-time">${time}</div>
+  `;
+  messages.appendChild(div);
+  scrollAI();
+}
+
+function scrollAI() {
+  const m = document.getElementById('aiMessages');
+  m.scrollTop = m.scrollHeight;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderTeamFilter();
+renderSidebar();
+renderBoard();
+</script>
+</body>
+</html>
